@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>十四·三塘铁道战斗系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        .battle-container {
+            width: 1000px;
+            height: 600px;
+            margin: 50px auto;
+            border: 3px solid #333;
+            border-radius: 10px;
+            position: relative;
+            background-color: #f8f8f8;
+            overflow: hidden;
+        }
+
+        /* 行动顺序条 */
+        .action-bar {
+            width: 950px;
+            height: 60px;
+            margin: 20px auto;
+            border: 2px solid #666;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            background-color: #fff;
+            overflow: hidden;
+        }
+
+        .action-unit {
+            height: 40px;
+            margin-right: 10px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            padding: 0 10px;
+            position: relative;
+        }
+
+        /* 技能介绍按钮 */
+        .skill-info-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            z-index: 10;
+        }
+
+        .skill-info-btn:hover {
+            background-color: #1976D2;
+        }
+
+        /* 技能介绍弹窗 */
+        .skill-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .skill-modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 600px;
+            max-width: 90%;
+            position: relative;
+        }
+
+        .skill-modal-close {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .skill-modal-close:hover {
+            color: #333;
+        }
+
+        .skill-modal h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .skill-detail {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .skill-detail:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .skill-detail h3 {
+            color: #2196F3;
+            margin-bottom: 5px;
+        }
+
+        .skill-cost {
+            color: #666;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+
+        /* 游戏版本信息 */
+        .version-info {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        /* 游戏说明 */
+        .game-instructions {
+            width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f0f0f0;
+            border-radius: 5px;
+            font-size: 14px;
+            color: #333;
+            line-height: 1.6;
+            min-width: 100px;
+            white-space: nowrap;
+        }
+
+        .action-unit-character {
+            background-color: #4CAF50;
+        }
+
+        .action-unit-enemy {
+            background-color: #f44336;
+        }
+
+        .action-unit.current {
+            box-shadow: 0 0 0 2px #ffd700, 0 0 10px #ffd700;
+        }
+
+        .action-unit .progress {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 5px;
+            background-color: rgba(0,0,0,0.3);
+            width: 100%;
+        }
+
+        /* 角色状态区 */
+        .character-panel {
+            width: 220px;
+            height: 400px;
+            position: absolute;
+            left: 20px;
+            top: 100px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .character-card {
+            width: 100%;
+            height: 120px;
+            border: 2px solid #666;
+            border-radius: 5px;
+            padding: 10px;
+            background-color: #fff;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .character-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 5px rgba(0,0,0,0.1);
+        }
+
+        .character-card.active {
+            border-color: #ffd700;
+            box-shadow: 0 0 10px #ffd700;
+        }
+
+        .character-card.knocked-out {
+            background-color: #f0f0f0;
+            opacity: 0.7;
+        }
+
+        .character-card.knocked-out .character-name {
+            text-decoration: line-through;
+            color: #999;
+        }
+
+        .character-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .character-stats {
+            font-size: 12px;
+            margin-bottom: 3px;
+            color: #666;
+        }
+
+        .character-hp {
+            width: 100%;
+            height: 15px;
+            background-color: #eee;
+            border-radius: 3px;
+            margin-bottom: 5px;
+            overflow: hidden;
+        }
+
+        .hp-fill {
+            height: 100%;
+            background-color: #4CAF50;
+            transition: width 0.5s ease;
+        }
+
+        .character-sp {
+            width: 100%;
+            height: 15px;
+            background-color: #eee;
+            border-radius: 3px;
+            margin-bottom: 5px;
+            overflow: hidden;
+        }
+
+        .sp-fill {
+            height: 100%;
+            background-color: #2196F3;
+            transition: width 0.5s ease;
+        }
+
+        .character-buff {
+            font-size: 12px;
+            color: #666;
+            max-width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* 敌人状态区 */
+        .enemy-panel {
+            width: 220px;
+            height: 400px;
+            position: absolute;
+            right: 20px;
+            top: 100px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .enemy-card {
+            width: 100%;
+            height: 140px;
+            border: 2px solid #666;
+            border-radius: 5px;
+            padding: 10px;
+            background-color: #fff;
+            position: relative;
+        }
+
+        .enemy-phase {
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            background-color: #ff5722;
+            color: white;
+            font-size: 12px;
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+
+        .enemy-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .enemy-stats {
+            font-size: 12px;
+            margin-bottom: 3px;
+            color: #666;
+        }
+
+        .enemy-hp {
+            width: 100%;
+            height: 15px;
+            background-color: #eee;
+            border-radius: 3px;
+            margin-bottom: 5px;
+            overflow: hidden;
+        }
+
+        .enemy-toughness {
+            width: 100%;
+            height: 15px;
+            background-color: #eee;
+            border-radius: 3px;
+            margin-bottom: 5px;
+            overflow: hidden;
+        }
+
+        .toughness-fill {
+            height: 100%;
+            background-color: #ffc107;
+            transition: width 0.5s ease;
+        }
+
+        .enemy-weakness {
+            display: inline-block;
+            padding: 2px 5px;
+            background-color: #e91e63;
+            color: white;
+            font-size: 12px;
+            border-radius: 3px;
+            margin-right: 3px;
+        }
+
+        /* 技能按钮区 */
+        .skill-panel {
+            width: 500px;
+            height: 120px;
+            position: absolute;
+            bottom: 20px;
+            left: 250px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .skill-btn {
+            width: 150px;
+            height: 50px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .skill-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .skill-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .normal-attack {
+            background-color: #9e9e9e;
+        }
+
+        .special-attack {
+            background-color: #f44336;
+        }
+
+        .ultimate-attack {
+            background-color: #ffd600;
+            color: #333;
+        }
+
+        .skill-cost {
+            font-size: 12px;
+            margin-top: 2px;
+        }
+
+        .skill-point {
+            position: absolute;
+            bottom: 150px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* 战斗日志 */
+        .battle-log {
+            width: 400px;
+            height: 200px;
+            position: absolute;
+            left: 300px;
+            top: 100px;
+            border: 2px solid #666;
+            border-radius: 5px;
+            padding: 10px;
+            background-color: #fff;
+            overflow-y: auto;
+            font-size: 14px;
+        }
+
+        .log-item {
+            margin-bottom: 5px;
+            line-height: 1.2;
+            animation: logFade 0.5s ease;
+        }
+
+        @keyframes logFade {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .log-damage {
+            color: #f44336;
+        }
+
+        .log-heal {
+            color: #4CAF50;
+        }
+
+        .log-buff {
+            color: #2196F3;
+        }
+
+        .log-debuff {
+            color: #9c27b0;
+        }
+
+        .log-phase {
+            color: #ff5722;
+            font-weight: bold;
+        }
+
+        /* 战斗提示 */
+        .battle-hint {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 5px;
+            font-size: 18px;
+            display: none;
+            z-index: 10;
+        }
+
+        .battle-hint.active {
+            display: block;
+            animation: hintPulse 2s infinite;
+        }
+
+        @keyframes hintPulse {
+            0% { opacity: 0.7; }
+            50% { opacity: 1; }
+            100% { opacity: 0.7; }
+        }
+
+        /* 胜利/失败界面 */
+        .result-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 36px;
+            font-weight: bold;
+        }
+
+        .result-screen.active {
+            display: flex;
+        }
+
+        .result-screen button {
+            margin-top: 20px;
+            padding: 10px 20px;
+            font-size: 18px;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        /* 复活特效 */
+        @keyframes revival {
+            0% { background-color: rgba(33, 150, 243, 0.3); }
+            50% { background-color: rgba(33, 150, 243, 0.8); }
+            100% { background-color: transparent; }
+        }
+
+        .revival-effect {
+            animation: revival 1.5s ease-out;
+        }
+
+        /* 阶段转换特效 */
+        @keyframes phaseTransition {
+            0% { background-color: rgba(255, 87, 34, 0.3); }
+            50% { background-color: rgba(255, 87, 34, 0.8); }
+            100% { background-color: transparent; }
+        }
+
+        .phase-transition {
+            animation: phaseTransition 2s ease-out;
+        }
+        
+        /* 复活次数显示 */
+        .revival-count {
+            margin-top: 5px;
+            font-size: 14px;
+            color: #4CAF50;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="battle-container">
+        <!-- 行动顺序条 -->
+        <div class="action-bar" id="actionBar">
+            <!-- 行动单位将通过JS动态生成 -->
+        </div>
+
+        <!-- 战斗日志 -->
+        <div class="battle-log" id="battleLog">
+            <div class="log-item">战斗开始！挑战【速冻菌】</div>
+        </div>
+
+        <!-- 角色状态区 -->
+        <div class="character-panel">
+            <div class="character-card" id="mainCard" data-id="main">
+                <button class="skill-info-btn" onclick="showSkillInfo('main')">i</button>
+                <div class="character-name">LOYAL定价菌（数学）</div>
+                <div class="character-stats">攻击: <span id="mainAtk">80</span> | 生命: <span id="mainHpVal">300</span></div>
+                <div class="character-hp"><div class="hp-fill" id="mainHp" style="width: 100%"></div></div>
+                <div class="character-sp"><div class="sp-fill" id="mainSp" style="width: 30%"></div></div>
+                <div class="character-buff" id="mainBuff">无增益</div>
+            </div>
+            <div class="character-card" id="n7Card" data-id="n7">
+                <button class="skill-info-btn" onclick="showSkillInfo('n7')">i</button>
+                <div class="character-name">N7（物理）</div>
+                <div class="character-stats">攻击: <span id="n7Atk">75</span> | 生命: <span id="n7HpVal">350</span></div>
+                <div class="character-hp"><div class="hp-fill" id="n7Hp" style="width: 100%"></div></div>
+                <div class="character-sp"><div class="sp-fill" id="n7Sp" style="width: 40%"></div></div>
+                <div class="character-buff" id="n7Buff">无增益</div>
+            </div>
+            <div class="character-card" id="fcgCard" data-id="fcg">
+                <button class="skill-info-btn" onclick="showSkillInfo('fcg')">i</button>
+                <div class="character-name">珐徜彰（生物）</div>
+                <div class="character-stats">攻击: <span id="fcgAtk">65</span> | 生命: <span id="fcgHpVal">280</span></div>
+                <div class="character-hp"><div class="hp-fill" id="fcgHp" style="width: 100%"></div></div>
+                <div class="character-sp"><div class="sp-fill" id="fcgSp" style="width: 25%"></div></div>
+                <div class="character-buff" id="fcgBuff">无增益</div>
+                <div class="revival-count">剩余复活次数: <span id="revivalCount">5</span></div>
+            </div>
+        </div>
+
+        <!-- 敌人状态区 -->
+        <div class="enemy-panel">
+            <div class="enemy-card">
+                <div class="enemy-phase" id="enemyPhase">阶段 1/3</div>
+                <div class="enemy-name">速冻菌</div>
+                <div class="enemy-stats">攻击: <span id="enemyAtk">90</span> | 生命: <span id="enemyHpVal">5000</span></div>
+                <div class="enemy-hp"><div class="hp-fill" id="enemyHp" style="width: 100%"></div></div>
+                <div class="enemy-toughness"><div class="toughness-fill" id="enemyToughness" style="width: 100%"></div></div>
+                <div>
+                    <span class="enemy-weakness">物理</span>
+                    <span class="enemy-weakness">数学</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 技能按钮区 -->
+        <div class="skill-point">当前练习次数：<span id="skillPoint">3</span></div>
+        <div class="skill-panel" id="skillPanel">
+            <!-- 技能按钮将根据当前角色动态生成 -->
+        </div>
+
+        <!-- 战斗提示 -->
+        <div class="battle-hint" id="battleHint">轮到LOYAL定价菌行动了</div>
+
+        <!-- 胜利/失败界面 -->
+        <div class="result-screen" id="resultScreen">
+            <div id="resultText">胜利！</div>
+            <button onclick="location.reload()">重新开始</button>
+        </div>
+    </div>
+
+    <!-- 技能介绍弹窗 -->
+    <div class="skill-modal" id="skillModal">
+        <div class="skill-modal-content">
+            <span class="skill-modal-close" onclick="closeSkillModal()">&times;</span>
+            <h2 id="skillModalTitle">角色技能介绍</h2>
+            <div id="skillModalBody">
+                <!-- 技能内容将通过JS动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏版本信息和说明 -->
+    <div class="version-info">
+        十四·三塘铁道战斗系统 | 版本 1.2.0 | 更新时间：2025年10月6日
+    </div>
+    
+    <div class="game-instructions">
+        <h3>游戏玩法说明：</h3>
+        <p>1. 游戏中，你将控制三位角色与敌人「速冻菌」进行战斗。</p>
+        <p>2. 角色按照行动顺序条依次行动，每次行动可以选择普通攻击、特殊技能或终极技能。</p>
+        <p>3. 普通攻击会恢复1点「练习次数」，特殊技能消耗1点「练习次数」。</p>
+        <p>4. 每次攻击会积累专注值，当专注值达到最大值时可以释放终极技能。</p>
+        <p>5. 击败敌人所有阶段即可获得胜利。</p>
+        <p>6. 点击角色卡片上的信息按钮可以查看技能详情。</p>
+    </div>
+
+    <script>
+        // 数据初始化
+        const gameData = {
+            currentActor: null, // 当前行动角色
+            characters: {
+                main: {
+                    name: "LOYAL定价菌（数学）",
+                    hp: 300,
+                    maxHp: 300,
+                    sp: 36,
+                    maxSp: 120,
+                    atk: 80,
+                    baseAtk: 80, // 基础攻击力，用于计算加成
+                    efficiency: 95,
+                    actionValue: 600,
+                    buffs: [],
+                    type: "character",
+                    passiveStacks: 0, // 主角二技能被动叠加层数
+                    isKnockedOut: false
+                },
+                n7: {
+                    name: "N7（物理）",
+                    hp: 350,
+                    maxHp: 350,
+                    sp: 40,
+                    maxSp: 100,
+                    atk: 75,
+                    baseAtk: 75,
+                    efficiency: 120,
+                    actionValue: 800,
+                    buffs: [],
+                    type: "character",
+                    isKnockedOut: false
+                },
+                fcg: {
+                    name: "珐徜彰（生物）",
+                    hp: 400,
+                    maxHp: 400,
+                    sp: 28,
+                    maxSp: 110,
+                    atk: 65,
+                    baseAtk: 65,
+                    efficiency: 100,
+                    actionValue: 500,
+                    buffs: [],
+                    type: "character",
+                    revivalCount: 0, // 已使用复活次数
+                    maxRevivalCount: 5, // 最大复活次数
+                    isKnockedOut: false
+                }
+            },
+            enemy: {
+                name: "速冻菌",
+                hp: 5000,
+                maxHp: 5000,
+                atk: 120,
+                baseAtk: 120,
+                toughness: 100,
+                maxToughness: 100,
+                efficiency: 110,
+                actionValue: 900,
+                weakness: ["物理", "数学"],
+                nextSkill: "冷冻射线",
+                debuff: null,
+                type: "enemy",
+                phase: 1,
+                maxPhase: 3
+            },
+            skillPoint: 3,
+            maxSkillPoint: 5,
+            battleTurn: 0,
+            isFighting: true,
+            actionOrder: [], // 行动顺序数组
+            selectedTarget: null // 当前选中的目标
+        };
+
+        // 角色技能定义
+        const characterSkills = {
+            main: {
+                normal: {
+                    name: "数字计算",
+                    description: "基础数学运算",
+                    cost: "回复1练习次数",
+                    type: "normal"
+                },
+                special: {
+                    name: "公式推导",
+                    description: "进阶数学应用",
+                    cost: "消耗1练习次数",
+                    type: "special"
+                },
+                ultimate: {
+                    name: "定理证明",
+                    description: "强力数学攻击",
+                    cost: "消耗120专注值",
+                    type: "ultimate"
+                }
+            },
+            n7: {
+                normal: {
+                    name: "物理实验",
+                    description: "基础物理操作",
+                    cost: "回复1练习次数",
+                    type: "normal"
+                },
+                special: {
+                    name: "力场分析",
+                    description: "进阶物理计算",
+                    cost: "消耗1练习次数",
+                    type: "special"
+                },
+                ultimate: {
+                    name: "能量爆发",
+                    description: "强力物理攻击并大幅削减韧性",
+                    cost: "消耗100专注值",
+                    type: "ultimate"
+                }
+            },
+            fcg: {
+                normal: {
+                    name: "细胞观察",
+                    description: "基础生物研究",
+                    cost: "回复1练习次数",
+                    type: "normal"
+                },
+                special: {
+                    name: "生物加速",
+                    description: "选择一个角色并使其强制提前行动，同时攻击力永久增强5%（每个角色最多叠加4层）",
+                    cost: "消耗1练习次数",
+                    type: "special"
+                },
+                ultimate: {
+                    name: "生命复苏",
+                    description: "为全队回复180生命值",
+                    cost: "消耗110专注值",
+                    type: "ultimate"
+                }
+            }
+        };
+
+        // DOM元素
+        const actionBar = document.getElementById("actionBar");
+        const battleLog = document.getElementById("battleLog");
+        const skillPointEl = document.getElementById("skillPoint");
+        const battleHint = document.getElementById("battleHint");
+        const resultScreen = document.getElementById("resultScreen");
+        const resultText = document.getElementById("resultText");
+        const skillPanel = document.getElementById("skillPanel");
+        const enemyPhaseEl = document.getElementById("enemyPhase");
+
+        // 角色DOM元素
+        const mainHpEl = document.getElementById("mainHp");
+        const mainSpEl = document.getElementById("mainSp");
+        const mainBuffEl = document.getElementById("mainBuff");
+        const mainCard = document.getElementById("mainCard");
+        const mainAtkEl = document.getElementById("mainAtk");
+        const mainHpValEl = document.getElementById("mainHpVal");
+        
+        const n7HpEl = document.getElementById("n7Hp");
+        const n7SpEl = document.getElementById("n7Sp");
+        const n7BuffEl = document.getElementById("n7Buff");
+        const n7Card = document.getElementById("n7Card");
+        const n7AtkEl = document.getElementById("n7Atk");
+        const n7HpValEl = document.getElementById("n7HpVal");
+        
+        const fcgHpEl = document.getElementById("fcgHp");
+        const fcgSpEl = document.getElementById("fcgSp");
+        const fcgBuffEl = document.getElementById("fcgBuff");
+        const fcgCard = document.getElementById("fcgCard");
+        const fcgAtkEl = document.getElementById("fcgAtk");
+        const fcgHpValEl = document.getElementById("fcgHpVal");
+
+        // 敌人DOM元素
+        const enemyHpEl = document.getElementById("enemyHp");
+        const enemyToughnessEl = document.getElementById("enemyToughness");
+        const enemyAtkEl = document.getElementById("enemyAtk");
+        const enemyHpValEl = document.getElementById("enemyHpVal");
+
+        // 更新复活次数显示
+        function updateRevivalCount() {
+            const fcg = gameData.characters.fcg;
+            const revivalCountElement = document.getElementById('revivalCount');
+            if (revivalCountElement) {
+                revivalCountElement.textContent = fcg.maxRevivalCount - fcg.revivalCount;
+            }
+        }
+        
+        // 初始化行动顺序
+        function initActionOrder() {
+            gameData.actionOrder = [
+                { ...gameData.characters.n7, id: "n7" },
+                { ...gameData.enemy, id: "enemy" },
+                { ...gameData.characters.main, id: "main" },
+                { ...gameData.characters.fcg, id: "fcg" }
+            ].sort((a, b) => b.actionValue - a.actionValue);
+        }
+
+        // 更新行动顺序条
+        function updateActionBar() {
+            actionBar.innerHTML = "";
+            gameData.actionOrder.forEach(unit => {
+                const unitEl = document.createElement("div");
+                unitEl.className = `action-unit action-unit-${unit.type} ${gameData.currentActor?.id === unit.id ? 'current' : ''}`;
+                unitEl.innerHTML = `
+                    ${unit.name}
+                    <div class="progress" style="width: ${(unit.actionValue / 1000) * 100}%"></div>
+                `;
+                actionBar.appendChild(unitEl);
+            });
+        }
+
+        // 更新角色状态
+        function updateCharacterStatus() {
+            // 主角
+            mainHpEl.style.width = `${(gameData.characters.main.hp / gameData.characters.main.maxHp) * 100}%`;
+            mainSpEl.style.width = `${(gameData.characters.main.sp / gameData.characters.main.maxSp) * 100}%`;
+            mainAtkEl.textContent = gameData.characters.main.atk;
+            mainHpValEl.textContent = gameData.characters.main.hp;
+            updateBuffDisplay(mainBuffEl, gameData.characters.main.buffs);
+            
+            // N7
+            n7HpEl.style.width = `${(gameData.characters.n7.hp / gameData.characters.n7.maxHp) * 100}%`;
+            n7SpEl.style.width = `${(gameData.characters.n7.sp / gameData.characters.n7.maxSp) * 100}%`;
+            n7AtkEl.textContent = gameData.characters.n7.atk;
+            n7HpValEl.textContent = gameData.characters.n7.hp;
+            updateBuffDisplay(n7BuffEl, gameData.characters.n7.buffs);
+            
+            // 珐徜彰
+            fcgHpEl.style.width = `${(gameData.characters.fcg.hp / gameData.characters.fcg.maxHp) * 100}%`;
+            fcgSpEl.style.width = `${(gameData.characters.fcg.sp / gameData.characters.fcg.maxSp) * 100}%`;
+            fcgAtkEl.textContent = gameData.characters.fcg.atk;
+            fcgHpValEl.textContent = gameData.characters.fcg.hp;
+            updateBuffDisplay(fcgBuffEl, gameData.characters.fcg.buffs);
+
+            // 技能点
+            skillPointEl.textContent = gameData.skillPoint;
+            
+            // 更新角色卡片状态
+            updateCharacterCardState(mainCard, gameData.characters.main);
+            updateCharacterCardState(n7Card, gameData.characters.n7);
+            updateCharacterCardState(fcgCard, gameData.characters.fcg);
+            
+            // 重置卡片高亮
+            mainCard.classList.remove('active');
+            n7Card.classList.remove('active');
+            fcgCard.classList.remove('active');
+            
+            // 高亮当前行动角色
+            if (gameData.currentActor && gameData.currentActor.type === "character") {
+                if (gameData.currentActor.id === 'main') mainCard.classList.add('active');
+                if (gameData.currentActor.id === 'n7') n7Card.classList.add('active');
+                if (gameData.currentActor.id === 'fcg') fcgCard.classList.add('active');
+            }
+        }
+
+        // 更新角色卡片状态（是否击倒）
+        function updateCharacterCardState(cardEl, character) {
+            if (character.isKnockedOut) {
+                cardEl.classList.add('knocked-out');
+            } else {
+                cardEl.classList.remove('knocked-out');
+            }
+        }
+
+        // 更新敌人状态
+        function updateEnemyStatus() {
+            enemyHpEl.style.width = `${(gameData.enemy.hp / gameData.enemy.maxHp) * 100}%`;
+            enemyToughnessEl.style.width = `${(gameData.enemy.toughness / gameData.enemy.maxToughness) * 100}%`;
+            enemyAtkEl.textContent = gameData.enemy.atk;
+            enemyHpValEl.textContent = gameData.enemy.hp;
+            enemyPhaseEl.textContent = `阶段 ${gameData.enemy.phase}/${gameData.enemy.maxPhase}`;
+        }
+
+        // 更新增益效果显示
+        function updateBuffDisplay(el, buffs) {
+            if (buffs.length === 0) {
+                el.textContent = "无增益";
+                return;
+            }
+            
+            const buffTexts = buffs.map(buff => {
+                if (buff.stacks > 1) {
+                    return `${buff.name}(${buff.stacks}/${buff.maxStacks})`;
+                }
+                return `${buff.name}(${buff.duration}回合)`;
+            });
+            
+            el.textContent = buffTexts.join("，");
+        }
+
+        // 添加战斗日志
+        function addBattleLog(text, type = "") {
+            const logItem = document.createElement("div");
+            logItem.className = `log-item ${type}`;
+            logItem.textContent = text;
+            battleLog.appendChild(logItem);
+            battleLog.scrollTop = battleLog.scrollHeight;
+        }
+
+        // 计算下一行动单位
+        function getNextActor() {
+            // 过滤已被击倒的角色
+            const validActors = gameData.actionOrder.filter(unit => {
+                if (unit.type === "character") {
+                    return !gameData.characters[unit.id].isKnockedOut;
+                }
+                return true; // 敌人不会被击倒，直到所有阶段完成
+            });
+            
+            return validActors[0];
+        }
+
+        // 更新所有单位的行动值
+        function updateActionValues() {
+            gameData.actionOrder.forEach((unit, index) => {
+                // 已击倒的角色不增加行动值
+                if (unit.type === "character" && gameData.characters[unit.id].isKnockedOut) {
+                    return;
+                }
+                
+                // 根据效率增加行动值
+                gameData.actionOrder[index].actionValue += unit.efficiency;
+            });
+        }
+
+        // 处理行动后的重置
+        function resetAfterAction(actorId) {
+            // 找到行动的单位并重置其行动值
+            const actorIndex = gameData.actionOrder.findIndex(unit => unit.id === actorId);
+            if (actorIndex !== -1) {
+                // 已击倒的角色行动值保持为0
+                if (!(gameData.actionOrder[actorIndex].type === "character" && 
+                      gameData.characters[actorId].isKnockedOut)) {
+                    gameData.actionOrder[actorIndex].actionValue = 0;
+                }
+            }
+            
+            // 更新所有单位的行动值
+            updateActionValues();
+            
+            // 重新排序
+            gameData.actionOrder.sort((a, b) => b.actionValue - a.actionValue);
+            
+            // 更新行动条
+            updateActionBar();
+        }
+
+        // 检查弱点击破
+        function checkWeaknessBreak(attackerType) {
+            // 检查攻击类型是否为敌人弱点
+            if (gameData.enemy.weakness.includes(attackerType)) {
+                // 计算韧性削减值
+                let toughnessReduction = 0;
+                
+                // 根据攻击者类型确定韧性削减值
+                if (attackerType === "物理" && gameData.currentActor.id === "n7") {
+                    toughnessReduction = 30; // N7的物理攻击对物理弱点敌人有额外效果
+                } else if (attackerType === "数学" && gameData.currentActor.id === "main") {
+                    toughnessReduction = 30; // 主角的数学攻击
+                } else {
+                    toughnessReduction = 15; // 其他情况
+                }
+                
+                // 应用韧性削减
+                gameData.enemy.toughness = Math.max(0, gameData.enemy.toughness - toughnessReduction);
+                addBattleLog(`对【${gameData.enemy.name}】造成了弱点攻击，韧性减少${toughnessReduction}`, "log-damage");
+                
+                // 检查是否击破韧性
+                if (gameData.enemy.toughness === 0) {
+                    weaknessBreak(attackerType);
+                    return true;
+                }
+            } else {
+                // 非弱点攻击，韧性削减较少
+                const toughnessReduction = 5;
+                gameData.enemy.toughness = Math.max(0, gameData.enemy.toughness - toughnessReduction);
+                addBattleLog(`对【${gameData.enemy.name}】造成了攻击，韧性减少${toughnessReduction}`, "log-damage");
+            }
+            
+            return false;
+        }
+
+        // 处理弱点击破效果
+        function weaknessBreak(attackerType) {
+            addBattleLog(`成功击破【${gameData.enemy.name}】的韧性！`, "log-damage");
+            
+            // 行动延后 - 减少敌人30%的行动值
+            const enemyIndex = gameData.actionOrder.findIndex(unit => unit.id === "enemy");
+            if (enemyIndex !== -1) {
+                gameData.actionOrder[enemyIndex].actionValue *= 0.7;
+            }
+            
+            // 额外击破伤害
+            const breakDamage = 120 + (gameData.enemy.phase * 30); // 随阶段提升
+            gameData.enemy.hp = Math.max(0, gameData.enemy.hp - breakDamage);
+            addBattleLog(`【${gameData.enemy.name}】受到击破伤害${breakDamage}`, "log-damage");
+            
+            // 根据攻击者类型施加不同的持续效果
+            switch(attackerType) {
+                case "物理":
+                    // N7的物理弱点击破可以施加眩晕效果
+                    if (gameData.currentActor.id === "n7") {
+                        gameData.enemy.debuff = {type: "眩晕", duration: 2};
+                        addBattleLog(`【${gameData.enemy.name}】被N7的物理攻击击晕了，持续2回合！`, "log-debuff");
+                    } else {
+                        gameData.enemy.debuff = {type: "困惑", duration: 3};
+                        addBattleLog(`【${gameData.enemy.name}】陷入困惑状态，持续3回合`, "log-debuff");
+                    }
+                    break;
+                case "数学":
+                    gameData.enemy.debuff = {type: "眩晕", duration: 2};
+                    addBattleLog(`【${gameData.enemy.name}】陷入眩晕状态，持续2回合`, "log-debuff");
+                    break;
+                case "生物":
+                    gameData.enemy.debuff = {type: "纠缠", duration: 2};
+                    addBattleLog(`【${gameData.enemy.name}】陷入纠缠状态，持续2回合`, "log-debuff");
+                    break;
+            }
+            
+            // 检查敌人是否被击败（进入下一阶段）
+            checkEnemyPhaseTransition();
+        }
+
+        // 处理持续效果
+        function processPersistentEffects() {
+            // 处理敌人的持续效果
+            if (gameData.enemy.debuff) {
+                switch(gameData.enemy.debuff.type) {
+                    case "困惑":
+                        const confusionDamage = 50 + (gameData.enemy.phase * 10);
+                        gameData.enemy.hp = Math.max(0, gameData.enemy.hp - confusionDamage);
+                        addBattleLog(`【${gameData.enemy.name}】受到困惑伤害${confusionDamage}`, "log-damage");
+                        break;
+                    case "眩晕":
+                        // 每回合有10%概率解除眩晕效果，恢复韧性并提前行动
+                        if (Math.random() < 0.1) {
+                            gameData.enemy.debuff = null;
+                            gameData.enemy.toughness = gameData.enemy.maxToughness;
+                            
+                            // 提升行动值，强制提前行动
+                            const enemyIndex = gameData.actionOrder.findIndex(unit => unit.id === "enemy");
+                            if (enemyIndex !== -1) {
+                                gameData.actionOrder[enemyIndex].actionValue = 1000; // 直接充满行动值
+                                gameData.actionOrder[enemyIndex].efficiency = gameData.enemy.efficiency; // 恢复效率
+                            }
+                            
+                            addBattleLog(`【${gameData.enemy.name}】挣脱了眩晕效果！韧性完全恢复并强制提前行动！`, "log-buff");
+                            updateEnemyStatus();
+                            updateActionBar();
+                            break;
+                        }
+                        
+                        const dizzyDamage = 40 + (gameData.enemy.phase * 10);
+                        gameData.enemy.hp = Math.max(0, gameData.enemy.hp - dizzyDamage);
+                        addBattleLog(`【${gameData.enemy.name}】受到眩晕伤害${dizzyDamage}`, "log-damage");
+                        // 眩晕状态下行动值累积减少
+                        const enemyIndex = gameData.actionOrder.findIndex(unit => unit.id === "enemy");
+                        if (enemyIndex !== -1) {
+                            gameData.actionOrder[enemyIndex].efficiency *= 0.8;
+                        }
+                        break;
+                    case "纠缠":
+                        // 纠缠伤害在敌人行动时触发
+                        break;
+                }
+                
+                // 减少持续时间（如果没有在前面的条件中被移除）
+                if (gameData.enemy.debuff) {
+                    gameData.enemy.debuff.duration--;
+                    if (gameData.enemy.debuff.duration <= 0) {
+                        addBattleLog(`【${gameData.enemy.name}】的${gameData.enemy.debuff.type}状态结束了`, "log-debuff");
+                        gameData.enemy.debuff = null;
+                        
+                        // 恢复敌人效率
+                        const enemyIndex = gameData.actionOrder.findIndex(unit => unit.id === "enemy");
+                        if (enemyIndex !== -1) {
+                            gameData.actionOrder[enemyIndex].efficiency = gameData.enemy.efficiency;
+                        }
+                    } else {
+                        addBattleLog(`【${gameData.enemy.name}】的${gameData.enemy.debuff.type}状态还剩${gameData.enemy.debuff.duration}回合`, "log-debuff");
+                    }
+                }
+            }
+            
+            // 处理角色的持续效果
+            Object.values(gameData.characters).forEach((character, index) => {
+                if (character.isKnockedOut) return;
+                
+                // 复制一份buffs数组进行迭代，避免在迭代中修改数组
+                const buffsToProcess = [...character.buffs];
+                
+                buffsToProcess.forEach(buff => {
+                    // 处理每回合生效的buff
+                    if (buff.effect === "attackUp") {
+                        // 攻击力加成已经在应用时计算，这里只需要处理持续时间
+                    }
+                     
+                    // 只处理有持续时间的buff，生物增效是永久效果，不需要处理
+                    if (buff.duration !== undefined) {
+                        // 减少持续时间
+                        buff.duration--;
+                         
+                        // 移除已结束的buff
+                        if (buff.duration <= 0) {
+                            addBattleLog(`${character.name}的${buff.name}效果结束了`, "log-buff");
+                            character.buffs = character.buffs.filter(b => !(b.name === buff.name && b.effect === buff.effect));
+                             
+                            // 如果是攻击力加成，需要重新计算攻击力
+                            if (buff.effect === "attackUp") {
+                                recalculateCharacterAttack(character.id);
+                            }
+                             
+                            // 更新角色状态和技能按钮
+                            updateCharacterStatus();
+                        }
+                    }
+                });
+            });
+            
+            // 检查敌人是否需要阶段转换
+            checkEnemyPhaseTransition();
+        }
+
+        // 重新计算角色攻击力（考虑所有加成）
+        function recalculateCharacterAttack(characterId) {
+            const character = gameData.characters[characterId];
+            let totalMultiplier = 1;
+            
+            // 计算所有攻击力加成
+            character.buffs.forEach(buff => {
+                if (buff.effect === "attackUp") {
+                    totalMultiplier += (buff.value * buff.stacks);
+                }
+            });
+            
+            // 应用主角二技能被动加成
+            if (characterId === "main") {
+                totalMultiplier += (0.2 * character.passiveStacks);
+            }
+            
+            // 计算最终攻击力
+            character.atk = Math.floor(character.baseAtk * totalMultiplier);
+        }
+
+        // 检查敌人是否需要阶段转换
+        function checkEnemyPhaseTransition() {
+            if (gameData.enemy.hp <= 0 && gameData.enemy.phase < gameData.enemy.maxPhase) {
+                // 进入下一阶段
+                gameData.enemy.phase++;
+                
+                // 根据阶段调整属性
+                switch(gameData.enemy.phase) {
+                    case 2:
+                        gameData.enemy.maxHp = 6000;
+                        // 第二阶段攻击力比第一阶段提高40%
+                        gameData.enemy.baseAtk = Math.floor(120 * 1.4); // 120是初始攻击力
+                        gameData.enemy.efficiency = 130;
+                        gameData.enemy.weakness = ["物理", "数学", "生物"]; // 第二阶段增加生物弱点
+                        addBattleLog(`【${gameData.enemy.name}】进入第二阶段！攻击力提升40%！`, "log-phase");
+                        break;
+                    case 3:
+                        gameData.enemy.maxHp = 7000;
+                        // 第三阶段攻击力比第二阶段提高40%
+                        gameData.enemy.baseAtk = Math.floor(120 * 1.4 * 1.4); // 基于初始攻击力连续提高40%
+                        gameData.enemy.efficiency = 150;
+                        gameData.enemy.weakness = ["数学"]; // 第三阶段只保留数学弱点
+                        addBattleLog(`【${gameData.enemy.name}】进入第三阶段！攻击力再提升40%！`, "log-phase");
+                        break;
+                }
+                
+                // 重置当前血量和韧性
+                gameData.enemy.hp = gameData.enemy.maxHp;
+                gameData.enemy.toughness = gameData.enemy.maxToughness;
+                gameData.enemy.atk = gameData.enemy.baseAtk;
+                gameData.enemy.debuff = null;
+                
+                // 阶段转换时解除所有眩晕效果
+                if (gameData.enemy.debuff && gameData.enemy.debuff.type === "眩晕") {
+                    gameData.enemy.debuff = null;
+                    addBattleLog(`【${gameData.enemy.name}】在阶段转换时解除了眩晕效果！`, "log-buff");
+                }
+                
+                // 阶段转换特效
+                const battleContainer = document.querySelector('.battle-container');
+                battleContainer.classList.add('phase-transition');
+                setTimeout(() => {
+                    battleContainer.classList.remove('phase-transition');
+                }, 2000);
+                
+                // 更新显示
+                updateEnemyStatus();
+            } else if (gameData.enemy.hp <= 0 && gameData.enemy.phase >= gameData.enemy.maxPhase) {
+                // 所有阶段完成，敌人被击败
+                gameData.isFighting = false;
+                resultText.textContent = "胜利！成功击败速冻菌！";
+                resultScreen.classList.add("active");
+                addBattleLog(`【${gameData.enemy.name}】被彻底击败了！`, "log-damage");
+                addBattleLog("战斗胜利！", "log-buff");
+            }
+        }
+
+        // 检查角色是否全灭，触发珐徜彰被动
+            function checkAllCharactersDefeated() {
+                const allKnockedOut = Object.values(gameData.characters).every(char => char.isKnockedOut);
+                
+                if (allKnockedOut) {
+                    const fcg = gameData.characters.fcg;
+                    if (fcg.revivalCount < fcg.maxRevivalCount) {
+                        // 触发复活被动
+                        fcg.revivalCount++;
+                        Object.values(gameData.characters).forEach(char => {
+                            char.hp = char.maxHp;
+                            char.isKnockedOut = false;
+                            char.buffs = char.buffs.filter(buff => buff.persistent); // 清除非持续性buff
+                        });
+                        
+                        addBattleLog(`珐徜彰触发被动效果：全队复活！`, "log-heal");
+                        addBattleLog(`所有角色恢复至最大生命值！`, "log-heal");
+                        addBattleLog(`剩余复活次数：${fcg.maxRevivalCount - fcg.revivalCount}`, "log-buff");
+                        
+                        // 复活特效
+                        [mainCard, n7Card, fcgCard].forEach(card => {
+                            card.classList.add('revival-effect');
+                            setTimeout(() => {
+                                card.classList.remove('revival-effect');
+                            }, 1500);
+                        });
+                        
+                        // 更新显示
+                        updateCharacterStatus();
+                        updateRevivalCount(); // 更新剩余复活次数显示
+                    } else {
+                    // 复活被动已使用，战斗失败
+                    gameData.isFighting = false;
+                    resultText.textContent = "失败！再努力学习一下吧！";
+                    resultScreen.classList.add("active");
+                    addBattleLog("所有角色都已倒下...", "log-damage");
+                    addBattleLog("战斗失败！", "log-damage");
+                }
+            }
+        }
+
+        // 应用buff效果
+        function applyBuff(characterId, buff) {
+            const character = gameData.characters[characterId];
+            
+            // 检查是否已有相同效果的buff
+            const existingBuffIndex = character.buffs.findIndex(b => 
+                b.name === buff.name && b.effect === buff.effect
+            );
+            
+            if (existingBuffIndex !== -1) {
+                // 已存在该buff，叠加层数或刷新持续时间
+                const existingBuff = character.buffs[existingBuffIndex];
+                
+                if (existingBuff.stacks !== undefined && existingBuff.maxStacks) {
+                    // 可叠加的buff
+                    existingBuff.stacks = Math.min(existingBuff.stacks + 1, existingBuff.maxStacks);
+                    addBattleLog(`${character.name}的${existingBuff.name}效果提升至${existingBuff.stacks}层`, "log-buff");
+                } else {
+                    // 不可叠加的buff，刷新持续时间
+                    existingBuff.duration = buff.duration;
+                    addBattleLog(`${character.name}的${existingBuff.name}效果刷新`, "log-buff");
+                }
+            } else {
+                // 新buff
+                character.buffs.push({...buff});
+                addBattleLog(`${character.name}获得了${buff.name}效果`, "log-buff");
+            }
+            
+            // 如果是攻击力加成，重新计算攻击力
+            if (buff.effect === "attackUp") {
+                recalculateCharacterAttack(characterId);
+            }
+            
+            // 更新显示
+            updateCharacterStatus();
+        }
+
+        // 生成当前角色的技能按钮
+        function generateSkillButtons(characterId) {
+            skillPanel.innerHTML = "";
+            const skills = characterSkills[characterId];
+            
+            // 如果是珐徜彰的特殊技能，需要选择目标
+            const needTargetSelection = characterId === "fcg" && Object.keys(skills).includes("special");
+            
+            // 普通攻击
+            const normalBtn = document.createElement("button");
+            normalBtn.className = "skill-btn normal-attack";
+            normalBtn.innerHTML = `
+                ${skills.normal.name}
+                <span class="skill-cost">${skills.normal.cost}</span>
+            `;
+            normalBtn.addEventListener("click", () => {
+                battleHint.classList.remove("active");
+                if (needTargetSelection && skills.normal.type === "special") {
+                    selectTarget(characterId, "normal");
+                } else {
+                    characterAction(characterId, "normal");
+                }
+            });
+            skillPanel.appendChild(normalBtn);
+            
+            // 特殊技能
+            const specialBtn = document.createElement("button");
+            specialBtn.className = "skill-btn special-attack";
+            specialBtn.innerHTML = `
+                ${skills.special.name}
+                <span class="skill-cost">${skills.special.cost}</span>
+            `;
+            specialBtn.disabled = gameData.skillPoint < 1;
+            specialBtn.addEventListener("click", () => {
+                battleHint.classList.remove("active");
+                if (needTargetSelection && skills.special.type === "special") {
+                    selectTarget(characterId, "special");
+                } else {
+                    characterAction(characterId, "special");
+                }
+            });
+            skillPanel.appendChild(specialBtn);
+            
+            // 终结技
+            const ultimateBtn = document.createElement("button");
+            ultimateBtn.className = "skill-btn ultimate-attack";
+            ultimateBtn.innerHTML = `
+                ${skills.ultimate.name}
+                <span class="skill-cost">${skills.ultimate.cost}</span>
+            `;
+            ultimateBtn.disabled = gameData.characters[characterId].sp < gameData.characters[characterId].maxSp;
+            ultimateBtn.addEventListener("click", () => {
+                battleHint.classList.remove("active");
+                if (needTargetSelection && skills.ultimate.type === "special") {
+                    selectTarget(characterId, "ultimate");
+                } else {
+                    characterAction(characterId, "ultimate");
+                }
+            });
+            skillPanel.appendChild(ultimateBtn);
+        }
+
+        // 选择目标（用于治疗技能等需要目标的技能）
+        function selectTarget(characterId, skillType) {
+            addBattleLog("请选择目标角色...", "log-buff");
+            gameData.selectedTarget = null;
+            
+            // 为所有角色卡片添加点击事件
+            const characterCards = [mainCard, n7Card, fcgCard];
+            characterCards.forEach(card => {
+                const targetId = card.getAttribute("data-id");
+                // 只允许选择未被击倒的角色
+                if (!gameData.characters[targetId].isKnockedOut) {
+                    card.style.cursor = "pointer";
+                    card.addEventListener("click", onTargetSelected.bind(null, characterId, skillType, targetId), {once: true});
+                }
+            });
+            
+            // 显示提示
+            battleHint.textContent = "请选择一个目标角色";
+            battleHint.classList.add("active");
+        }
+
+        // 目标选择完成
+        function onTargetSelected(characterId, skillType, targetId) {
+            gameData.selectedTarget = targetId;
+            battleHint.classList.remove("active");
+            addBattleLog(`选择了目标：${gameData.characters[targetId].name}`, "log-buff");
+            
+            // 执行技能
+            characterAction(characterId, skillType);
+        }
+
+        // 角色行动
+        function characterAction(characterId, skillType) {
+            if (!gameData.isFighting || gameData.currentActor?.id !== characterId) return;
+            
+            const character = gameData.characters[characterId];
+            let damage = 0;
+            let attackerType = "";
+            
+            // 确定攻击者属性类型
+            if (characterId === "main") attackerType = "数学";
+            else if (characterId === "n7") attackerType = "物理";
+            else if (characterId === "fcg") attackerType = "生物";
+            
+            // 根据技能类型处理
+            switch(skillType) {
+                case "normal":
+                    // 普通攻击
+                    if (characterId === "main") {
+                        damage = Math.floor(character.atk * 0.8);
+                        addBattleLog(`${character.name}使用【${characterSkills.main.normal.name}】攻击【${gameData.enemy.name}】，造成${damage}点伤害`, "log-damage");
+                    } else if (characterId === "n7") {
+                        damage = Math.floor(character.atk * 0.85);
+                        addBattleLog(`${character.name}使用【${characterSkills.n7.normal.name}】攻击【${gameData.enemy.name}】，造成${damage}点伤害`, "log-damage");
+                    } else if (characterId === "fcg") {
+                        damage = Math.floor(character.atk * 0.75);
+                        addBattleLog(`${character.name}使用【${characterSkills.fcg.normal.name}】攻击【${gameData.enemy.name}】，造成${damage}点伤害`, "log-damage");
+                    }
+                    
+                    // 恢复战技点
+                    gameData.skillPoint = Math.min(gameData.maxSkillPoint, gameData.skillPoint + 1);
+                    addBattleLog(`${character.name}回复了1点练习次数`, "log-buff");
+                    
+                    // 恢复专注值
+                    character.sp = Math.min(character.maxSp, character.sp + 10);
+                    addBattleLog(`${character.name}的专注值增加了10点`, "log-buff");
+                    
+                    break;
+                    
+                case "special":
+                    // 战技攻击，消耗战技点
+                    if (gameData.skillPoint < 1) return;
+                    gameData.skillPoint--;
+                    
+                    if (characterId === "main") {
+                        damage = Math.floor(character.atk * 1.5);
+                        addBattleLog(`${character.name}使用【${characterSkills.main.special.name}】攻击【${gameData.enemy.name}】，造成${damage}点伤害`, "log-damage");
+                        character.sp = Math.min(character.maxSp, character.sp + 20);
+                        addBattleLog(`${character.name}的专注值增加了20点`, "log-buff");
+                        
+                        // 主角二技能被动：攻击力提升20%，最多叠10层
+                        character.passiveStacks = Math.min(character.passiveStacks + 1, 10);
+                        addBattleLog(`${character.name}的攻击力提升了20%（${character.passiveStacks}/10层）`, "log-buff");
+                        recalculateCharacterAttack(characterId);
+                    } else if (characterId === "n7") {
+                        damage = Math.floor(character.atk * 1.7);
+                        addBattleLog(`${character.name}使用【${characterSkills.n7.special.name}】攻击【${gameData.enemy.name}】，造成${damage}点伤害`, "log-damage");
+                        character.sp = Math.min(character.maxSp, character.sp + 20);
+                        addBattleLog(`${character.name}的专注值增加了20点`, "log-buff");
+                    } else if (characterId === "fcg") {
+                        // 珐徜彰的战技是选择一个角色，并将其强制提前行动
+                        if (!gameData.selectedTarget) {
+                            // 如果没有选择目标，默认选择自己
+                            gameData.selectedTarget = "fcg";
+                        }
+                        
+                        const target = gameData.characters[gameData.selectedTarget];
+                        // 计算治疗量
+                        const healAmount = Math.floor(character.atk * 0.8) + 20;
+                        target.hp = Math.min(target.maxHp, target.hp + healAmount);
+                        damage = 0;
+                        addBattleLog(`${character.name}使用【${characterSkills.fcg.special.name}】为${target.name}恢复了${healAmount}点体力`, "log-heal");
+                        
+                        // 强制被选择的角色提前行动
+                        const targetIndex = gameData.actionOrder.findIndex(unit => unit.id === gameData.selectedTarget);
+                        if (targetIndex !== -1) {
+                            gameData.actionOrder[targetIndex].actionValue = 1000; // 直接充满行动值
+                            addBattleLog(`${target.name}被强制提前行动！`, "log-buff");
+                            // 更新行动条显示
+                            updateActionBar();
+                        }
+
+                        // 检查目标角色是否已经有生物增效效果
+                        const existingBuffIndex = target.buffs.findIndex(buff => 
+                            buff.name === "生物增效" && buff.effect === "attackUp"
+                        );
+                        
+                        if (existingBuffIndex !== -1) {
+                            // 如果已经有该效果，检查是否可以叠加
+                            if (target.buffs[existingBuffIndex].stacks < 4) {
+                                // 增加叠加层数
+                                target.buffs[existingBuffIndex].stacks++;
+                                addBattleLog(`${target.name}的攻击力增强了5%（${target.buffs[existingBuffIndex].stacks}/4层）！`, "log-buff");
+                            } else {
+                                addBattleLog(`${target.name}的攻击力增强已达到最大层数（4层）！`, "log-buff");
+                            }
+                        } else {
+                            // 如果没有该效果，添加新的永久效果
+                            target.buffs.push({
+                                name: "生物增效",
+                                effect: "attackUp",
+                                value: 0.05,
+                                stacks: 1,
+                                maxStacks: 4
+                                // 移除duration属性，使其成为永久效果
+                            });
+                            addBattleLog(`${target.name}的攻击力永久增强了5%（1/4层）！`, "log-buff");
+                        }
+                        // 重新计算角色攻击力
+                        recalculateCharacterAttack(gameData.selectedTarget);
+                        // 更新角色状态显示
+                        updateCharacterStatus();
+                        
+                        character.sp = Math.min(character.maxSp, character.sp + 20);
+                        addBattleLog(`${character.name}的专注值增加了20点`, "log-buff");
+                        
+                        // 重置选中目标
+                        gameData.selectedTarget = null;
+                    }
+                    break;
+                    
+                case "ultimate":
+                    // 终结技，消耗全部专注值
+                    if (character.sp < character.maxSp) return;
+                    character.sp = 0;
+                    
+                    if (characterId === "main") {
+                        damage = Math.floor(character.atk * 3.5);
+                        addBattleLog(`${character.name}使用【${characterSkills.main.ultimate.name}】攻击【${gameData.enemy.name}】，造成${damage}点伤害`, "log-damage");
+                        // 数学终结技对敌人造成额外眩晕几率
+                        if (Math.random() > 0.5) {
+                            gameData.enemy.debuff = {type: "眩晕", duration: 2};
+                            addBattleLog(`【${gameData.enemy.name}】被定理证明击晕了！`, "log-debuff");
+                        }
+                    } else if (characterId === "n7") {
+                        damage = Math.floor(character.atk * 3.8);
+                        addBattleLog(`${character.name}使用【${characterSkills.n7.ultimate.name}】攻击【${gameData.enemy.name}】，造成${damage}点伤害`, "log-damage");
+                        // 物理终结技能直接削减大量韧性并增加基础伤害
+                        gameData.enemy.toughness = Math.max(0, gameData.enemy.toughness - 80); // 增加韧性削减
+                        addBattleLog(`${character.name}的能量爆发对【${gameData.enemy.name}】造成了巨大冲击，韧性大幅减少！`, "log-damage");
+                        
+                        // 额外造成100点固定伤害
+                        const extraDamage = 100;
+                        gameData.enemy.hp = Math.max(0, gameData.enemy.hp - extraDamage);
+                        addBattleLog(`${character.name}的能量爆发产生了额外冲击，造成${extraDamage}点伤害！`, "log-damage");
+                    } else if (characterId === "fcg") {
+                        // 珐徜彰的终结技是为全队每个角色回复180点生命值
+                        const healAmount = 180;
+                        Object.values(gameData.characters).forEach(char => {
+                            if (!char.isKnockedOut) {
+                                char.hp = Math.min(char.maxHp, char.hp + healAmount);
+                            }
+                        });
+                        damage = 0;
+                        addBattleLog(`${character.name}使用【${characterSkills.fcg.ultimate.name}】为全队每个角色恢复了${healAmount}点生命值！`, "log-heal");
+                    }
+                    break;
+            }
+            
+            // 应用伤害
+            if (damage > 0) {
+                gameData.enemy.hp = Math.max(0, gameData.enemy.hp - damage);
+                // 检查弱点击破
+                const isWeaknessBroken = checkWeaknessBreak(attackerType);
+                if (!isWeaknessBroken) {
+                    // 更新敌人状态
+                    updateEnemyStatus();
+                }
+            }
+            
+            // 更新状态显示
+            updateCharacterStatus();
+            updateEnemyStatus();
+            
+            // 检查敌人是否需要阶段转换
+            checkEnemyPhaseTransition();
+            
+            // 行动结束，重置并准备下一回合
+            resetAfterAction(characterId);
+            
+            // 延迟进入下一回合
+            setTimeout(nextTurn, 1500);
+        }
+
+        // 敌人行动
+        function enemyAction() {
+            if (!gameData.isFighting) return;
+            
+            // 检查是否处于眩晕状态
+            if (gameData.enemy.debuff && gameData.enemy.debuff.type === "眩晕") {
+                // 眩晕状态下的特殊处理：造成40%攻击力的额外伤害
+                const extraDamage = Math.floor(gameData.enemy.atk * 0.4);
+                
+                // 对所有存活的我方角色造成额外伤害
+                const aliveTargets = ["main", "n7", "fcg"].filter(id => !gameData.characters[id].isKnockedOut);
+                aliveTargets.forEach(targetId => {
+                    const target = gameData.characters[targetId];
+                    target.hp = Math.max(0, target.hp - extraDamage);
+                    addBattleLog(`【${gameData.enemy.name}】在眩晕状态下散发寒气，${target.name}受到${extraDamage}点伤害`, "log-damage");
+                    checkKnockedOut(targetId);
+                });
+                
+                updateCharacterStatus();
+                
+                // 有40%概率清除所有眩晕效果并强制发动攻击
+                if (Math.random() < 0.4) {
+                    addBattleLog(`【${gameData.enemy.name}】爆发寒气！清除了自身的眩晕效果并强制发动攻击！`, "log-buff");
+                    gameData.enemy.debuff = null;
+                    // 继续执行后续攻击逻辑
+                } else {
+                    // 剩余60%概率不清除眩晕，但仍然无法正常行动
+                    addBattleLog(`【${gameData.enemy.name}】处于眩晕状态，无法正常行动`, "log-debuff");
+                    // 行动结束，重置并准备下一回合
+                    resetAfterAction("enemy");
+                    setTimeout(nextTurn, 1500);
+                    return;
+                }
+            }
+            
+            // 10%概率释放"公开课"技能
+            if (Math.random() < 0.1) {
+                use公开课Skill();
+                resetAfterAction("enemy");
+                setTimeout(nextTurn, 1500);
+                return;
+            }
+            
+            // 处理纠缠状态伤害
+            if (gameData.enemy.debuff && gameData.enemy.debuff.type === "纠缠") {
+                const entanglementDamage = 80 + (gameData.enemy.phase * 20);
+                gameData.enemy.hp = Math.max(0, gameData.enemy.hp - entanglementDamage);
+                addBattleLog(`【${gameData.enemy.name}】受到纠缠伤害${entanglementDamage}`, "log-damage");
+                
+                // 纠缠状态下行动后行动值清零
+                const enemyIndex = gameData.actionOrder.findIndex(unit => unit.id === "enemy");
+                if (enemyIndex !== -1) {
+                    gameData.actionOrder[enemyIndex].actionValue = 0;
+                }
+            }
+            
+            // 根据阶段选择不同技能
+            let skillName = gameData.enemy.nextSkill;
+            let damage = gameData.enemy.atk;
+            
+            if (gameData.enemy.phase === 2) {
+                skillName = "冰冻风暴";
+                damage = Math.floor(damage * 1.5); // 增强第二阶段伤害系数
+                // 第二阶段有30%概率攻击两个目标
+                if (Math.random() < 0.3) {
+                    // 随机选择两个不同的目标
+                    const targets = ["main", "n7", "fcg"].filter(id => !gameData.characters[id].isKnockedOut);
+                    if (targets.length >= 2) {
+                        const target1Id = targets[Math.floor(Math.random() * targets.length)];
+                        let target2Id;
+                        do {
+                            target2Id = targets[Math.floor(Math.random() * targets.length)];
+                        } while (target2Id === target1Id);
+                        
+                        // 攻击第一个目标
+                        const target1 = gameData.characters[target1Id];
+                        target1.hp = Math.max(0, target1.hp - damage);
+                        addBattleLog(`【${gameData.enemy.name}】使用【${skillName}】攻击${target1.name}，造成${damage}点伤害`, "log-damage");
+                        
+                        // 攻击第二个目标
+                        const target2 = gameData.characters[target2Id];
+                        target2.hp = Math.max(0, target2.hp - damage);
+                        addBattleLog(`【${gameData.enemy.name}】使用【${skillName}】攻击${target2.name}，造成${damage}点伤害`, "log-damage");
+                        
+                        // 检查是否击倒
+                        checkKnockedOut(target1Id);
+                        checkKnockedOut(target2Id);
+                        
+                        // 被攻击角色恢复少量专注值
+                        target1.sp = Math.min(target1.maxSp, target1.sp + 5);
+                        target2.sp = Math.min(target2.maxSp, target2.sp + 5);
+                        addBattleLog(`${target1.name}和${target2.name}的专注值各增加了5点`, "log-buff");
+                        
+                        // 更新状态显示
+                        updateCharacterStatus();
+                        
+                        // 检查角色是否全灭
+                        checkAllCharactersDefeated();
+                        
+                        // 行动结束，重置并准备下一回合
+                        resetAfterAction("enemy");
+                        
+                        // 延迟进入下一回合
+                        setTimeout(nextTurn, 1500);
+                        return;
+                    }
+                }
+            } else if (gameData.enemy.phase === 3) {
+                skillName = "绝对零度";
+                damage = Math.floor(damage * 2.0); // 增强第三阶段伤害系数
+                // 第三阶段有50%概率附加冻结效果
+                const applyFreeze = Math.random() < 0.5;
+            }
+            
+            // 随机选择一个角色攻击
+            const targets = ["main", "n7", "fcg"].filter(id => !gameData.characters[id].isKnockedOut);
+            if (targets.length === 0) {
+                // 所有角色都已倒下，直接结束行动
+                resetAfterAction("enemy");
+                setTimeout(nextTurn, 1500);
+                return;
+            }
+            
+            const targetId = targets[Math.floor(Math.random() * targets.length)];
+            const target = gameData.characters[targetId];
+            
+            target.hp = Math.max(0, target.hp - damage);
+            addBattleLog(`【${gameData.enemy.name}】使用【${skillName}】攻击${target.name}，造成${damage}点伤害`, "log-damage");
+            
+            // 第三阶段可能附加冻结效果
+            if (gameData.enemy.phase === 3 && Math.random() < 0.5) {
+                applyBuff(targetId, {
+                    name: "冻结",
+                    effect: "slow",
+                    duration: 2,
+                    stacks: 1,
+                    maxStacks: 1
+                });
+            }
+            
+            // 被攻击角色恢复少量专注值
+            target.sp = Math.min(target.maxSp, target.sp + 5);
+            addBattleLog(`${target.name}的专注值增加了5点`, "log-buff");
+            
+            // 检查是否击倒
+            checkKnockedOut(targetId);
+            
+            // 更新状态显示
+            updateCharacterStatus();
+            
+            // 检查角色是否全灭
+            checkAllCharactersDefeated();
+            
+            // 行动结束，重置并准备下一回合
+            resetAfterAction("enemy");
+            
+            // 延迟进入下一回合
+            setTimeout(nextTurn, 1500);
+        }
+
+        // 检查角色是否被击倒
+        function checkKnockedOut(characterId) {
+            const character = gameData.characters[characterId];
+            if (character.hp <= 0 && !character.isKnockedOut) {
+                character.isKnockedOut = true;
+                addBattleLog(`${character.name}被击倒了！`, "log-damage");
+            }
+        }
+
+        // 下一回合
+        function nextTurn() {
+            if (!gameData.isFighting) return;
+            
+            // 增加回合数
+            gameData.battleTurn++;
+            addBattleLog(`-----第${gameData.battleTurn}回合-----`);
+            
+            // 获取下一行动单位
+            let nextActor = getNextActor();
+            gameData.currentActor = nextActor;
+            
+            // 更新状态显示
+            updateCharacterStatus();
+            updateActionBar();
+            
+            // 处理持续效果
+            processPersistentEffects();
+            
+            // 每6回合解除敌人的眩晕效果
+            if (gameData.battleTurn % 6 === 0 && gameData.enemy.debuff && gameData.enemy.debuff.type === "眩晕") {
+                gameData.enemy.debuff = null;
+                addBattleLog(`【${gameData.enemy.name}】在第${gameData.battleTurn}回合解除了眩晕效果！`, "log-buff");
+                updateEnemyStatus();
+            }
+            
+            // 再次更新状态显示（确保持续效果处理后状态正确）
+            updateCharacterStatus();
+            updateActionBar();
+            
+            // 处理完持续效果后，重新获取下一行动单位（确保状态变化后仍然正确）
+            updateActionValues(); // 更新所有单位的行动值
+            gameData.actionOrder.sort((a, b) => b.actionValue - a.actionValue); // 重新排序
+            updateActionBar(); // 更新行动条显示
+            nextActor = getNextActor();
+            gameData.currentActor = nextActor;
+            
+            // 根据单位类型处理行动
+            if (nextActor.type === "character") {
+                // 角色行动（玩家操作）
+                addBattleLog(`${nextActor.name}的回合`, "log-buff");
+                
+                // 显示提示
+                battleHint.textContent = `轮到${nextActor.name}行动了，请选择技能`;
+                battleHint.classList.add("active");
+                
+                // 生成当前角色的技能按钮
+                generateSkillButtons(nextActor.id);
+                
+            } else {
+                // 敌人行动
+                skillPanel.innerHTML = ""; // 清空技能面板
+                
+                battleHint.textContent = `【${nextActor.name}】正在行动...`;
+                battleHint.classList.add("active");
+                
+                setTimeout(() => {
+                    battleHint.classList.remove("active");
+                    enemyAction();
+                }, 1000);
+            }
+        }
+
+        // 初始化游戏
+        function initGame() {
+            initActionOrder();
+            updateActionBar();
+            updateCharacterStatus();
+            updateEnemyStatus();
+            
+            // 开始第一回合
+            setTimeout(nextTurn, 1000);
+        }
+
+        // "公开课"技能 - 使所有我方角色行动延缓
+        function use公开课Skill() {
+            addBattleLog(`【${gameData.enemy.name}】发动了【公开课】！所有我方角色的行动被延缓！`, "log-debuff");
+            
+            // 对所有我方角色施加行动延缓效果
+            Object.keys(gameData.characters).forEach(characterId => {
+                if (!gameData.characters[characterId].isKnockedOut) {
+                    // 查找该角色在行动顺序中的位置
+                    const actorIndex = gameData.actionOrder.findIndex(unit => unit.id === characterId);
+                    if (actorIndex !== -1) {
+                        // 增加100行动值，相当于延缓行动
+                        gameData.actionOrder[actorIndex].actionValue += 100;
+                    }
+                    
+                    // 显示特效
+                    const characterCard = document.querySelector(`#${characterId}-card`);
+                    if (characterCard) {
+                        characterCard.classList.add('slow-effect');
+                        setTimeout(() => {
+                            characterCard.classList.remove('slow-effect');
+                        }, 2000);
+                    }
+                }
+            });
+            
+            // 更新行动条显示
+            updateActionBar();
+        }
+        
+        // 显示技能介绍弹窗
+        function showSkillInfo(characterId) {
+            const modal = document.getElementById('skillModal');
+            const title = document.getElementById('skillModalTitle');
+            const body = document.getElementById('skillModalBody');
+            
+            // 根据角色ID获取技能信息
+            let skillInfo = '';
+            let characterName = '';
+            
+            switch(characterId) {
+                case 'main':
+                    characterName = 'LOYAL定价菌（数学）';
+                    skillInfo = `
+                        <div class="skill-section">
+                            <h3>普通攻击 - 数学运算</h3>
+                            <p>对敌方单体造成80%攻击力的伤害，并恢复1点「练习次数」。</p>
+                        </div>
+                        <div class="skill-section">
+                            <h3>特殊技能 - 高等数学</h3>
+                            <p>消耗1点「练习次数」，对敌方单体造成150%攻击力的伤害，并恢复10点生命值。</p>
+                        </div>
+                        <div class="skill-section">
+                            <h3>终极技能 - 数学之美</h3>
+                            <p>消耗110点专注值，对敌方单体造成250%攻击力的伤害，并有30%几率附加「混乱」状态。</p>
+                        </div>
+                    `;
+                    break;
+                case 'n7':
+                    characterName = 'N7（物理）';
+                    skillInfo = `
+                        <div class="skill-section">
+                            <h3>普通攻击 - 物理打击</h3>
+                            <p>对敌方单体造成85%攻击力的伤害，并恢复1点「练习次数」。</p>
+                        </div>
+                        <div class="skill-section">
+                            <h3>特殊技能 - 物理连击</h3>
+                            <p>消耗1点「练习次数」，对敌方单体连续攻击两次，每次造成65%攻击力的伤害。</p>
+                        </div>
+                        <div class="skill-section">
+                            <h3>终极技能 - 物理冲击</h3>
+                            <p>消耗110点专注值，对敌方单体造成300%攻击力的伤害，并有50%几率降低敌方防御力。</p>
+                        </div>
+                    `;
+                    break;
+                case 'fcg':
+                    characterName = '珐徜彰（生物）';
+                    skillInfo = `
+                        <div class="skill-section">
+                            <h3>普通攻击 - 生物感应</h3>
+                            <p>对敌方单体造成70%攻击力的伤害，并恢复1点「练习次数」。</p>
+                        </div>
+                        <div class="skill-section">
+                            <h3>特殊技能 - 生物增效</h3>
+                            <p>消耗1点「练习次数」，治疗己方单体80点生命值，为目标附加「生物增效」状态，最多叠加4层。</p>
+                        </div>
+                        <div class="skill-section">
+                            <h3>终极技能 - 生命复苏</h3>
+                            <p>消耗110点专注值，为己方全体恢复180点生命值，并清除所有负面状态。</p>
+                        </div>
+                        <div class="passive-section">
+                            <h3>被动技能 - 生命守护</h3>
+                            <p>当己方角色全灭时，自动触发，复活所有角色并恢复50%生命值，每场战斗最多触发5次。</p>
+                        </div>
+                    `;
+                    break;
+                default:
+                    characterName = '未知角色';
+                    skillInfo = '<p>暂无技能信息</p>';
+            }
+            
+            title.textContent = `${characterName} 技能介绍`;
+            body.innerHTML = skillInfo;
+            modal.style.display = 'block';
+        }
+        
+        // 关闭技能介绍弹窗
+        function closeSkillModal() {
+            document.getElementById('skillModal').style.display = 'none';
+        }
+        
+        // 点击弹窗外部关闭弹窗
+        window.onclick = function(event) {
+            const modal = document.getElementById('skillModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+        
+        // 启动游戏
+        initGame();
+    </script>
+</body>
+</html>
